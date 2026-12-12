@@ -58,3 +58,11 @@ let t0 = Date(timeIntervalSinceReferenceDate: 0)
     let data = try JSONEncoder().encode(pomodoro)
     #expect(try JSONDecoder().decode(Pomodoro.self, from: data) == pomodoro)
 }
+
+@Test func hookEventFollowsPhase() throws {
+    let work = Pomodoro.start(at: t0)
+    let rest = try #require(work.next(at: work.endsAt))
+    #expect(Pomodoro.hookEvent(for: work) == "work")
+    #expect(Pomodoro.hookEvent(for: rest) == "rest")
+    #expect(Pomodoro.hookEvent(for: nil) == "stop")
+}

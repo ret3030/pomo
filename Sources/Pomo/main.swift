@@ -5,6 +5,9 @@ import UserNotifications
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, UNUserNotificationCenterDelegate {
     private static let stateKey = "pomodoro"
+    /// Optional user script, run with the hook event on every phase change.
+    private static let hookURL = FileManager.default.homeDirectoryForCurrentUser
+        .appending(path: ".config/pomo/hook")
 
     private let statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
     private var ticker: Timer?
@@ -25,6 +28,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, UNUser
         }
         if pomodoro != nil { startTicking() }
         tick()
+        // After a restart or crash the hook may have missed the last change.
+        runHook()
     }
 
     // Rebuilt only when opened, so the per-second tick never touches the menu.
@@ -35,7 +40,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, UNUser
             menu.addItem(NSMenuItem(title: pomodoro.sessionLabel, action: nil, keyEquivalent: ""))
             menu.addItem(item("Stop", #selector(stop)))
         } else {
-            menu.addItem(item("Start", #selector(start)))
+            let start = item("Start", #selector(start))
+            // Works while the menu is open; a global Cmd+S would break Save everywhere.
+            start.keyEquivalent = "s"
+            menu.addItem(start)
         }
         menu.addItem(.separator())
         let login = item("Launch at Login", #selector(toggleLaunchAtLogin))
@@ -53,6 +61,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, UNUser
 
     @objc private func start() {
         update(Pomodoro.start(at: .now))
+        runHook()
         notify("Focus session started: 50 min")
         startTicking()
         tick()
@@ -62,6 +71,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, UNUser
         ticker?.invalidate()
         ticker = nil
         update(nil)
+        runHook()
         tick()
     }
 
@@ -93,6 +103,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, UNUser
     private func tick() {
         if let next = pomodoro?.next(at: .now) {
             update(next)
+            runHook()
             notify(next.phase == .rest ? "Work session done, take a break!" : "Break's over, back to work!")
         }
         statusItem.button?.title = pomodoro?.title(at: .now) ?? "🍅"
@@ -102,6 +113,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, UNUser
         pomodoro = new
         let data = new.flatMap { try? JSONEncoder().encode($0) }
         UserDefaults.standard.set(data, forKey: Self.stateKey)
+    }
+
+    private func runHook() {
+        guard FileManager.default.isExecutableFile(atPath: Self.hookURL.path) else { return }
+        let process = Process()
+        process.executableURL = Self.hookURL
+        process.arguments = [Pomodoro.hookEvent(for: pomodoro)]
+        // Fire and forget: a slow or failing hook must never stall the timer.
+        try? process.run()
     }
 
     private func notify(_ text: String) {

@@ -35,6 +35,11 @@ struct Pomodoro: Codable, Equatable {
         }
     }
 
+    /// Argument for the user's hook script: "work" or "rest" while running, "stop" otherwise.
+    static func hookEvent(for pomodoro: Pomodoro?) -> String {
+        pomodoro?.phase.rawValue ?? "stop"
+    }
+
     /// Menu line such as "Session 3: Focus", matching the headers in pomo.sh.
     var sessionLabel: String {
         "Session \(session): \(phase == .work ? "Focus" : "Break")"
