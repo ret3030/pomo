@@ -18,3 +18,14 @@ brew install --cask ret3030/tap/pomo
 ```
 
 Pomo runs on Apple Silicon Macs with macOS 14 or newer. It is signed ad hoc, not notarized; the cask clears the quarantine flag so macOS lets it start.
+
+## Shortcut and hook
+
+With the menu open, `⌘S` starts a session.
+
+If `~/.config/pomo/hook` exists and is executable, Pomo runs it with `work`, `rest` or `stop` whenever the phase changes, and once at launch. Use it to block distracting sites during focus, switch Focus modes, or log sessions. Pomo does not wait for it.
+
+```sh
+#!/bin/sh
+echo "$(date) $1" >> ~/pomo.log
+```
