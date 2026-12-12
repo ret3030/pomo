@@ -38,10 +38,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, UNUser
         if let pomodoro {
             // No action, so AppKit shows it greyed out as a plain label.
             menu.addItem(NSMenuItem(title: pomodoro.sessionLabel, action: nil, keyEquivalent: ""))
-            menu.addItem(item("Stop", #selector(stop)))
+            let stop = item("Stop", #selector(stop))
+            stop.keyEquivalent = "s"
+            menu.addItem(stop)
         } else {
             let start = item("Start", #selector(start))
-            // Works while the menu is open; a global Cmd+S would break Save everywhere.
+            // Cmd+S toggles: Start here, Stop while running. Only while the menu
+            // is open; a global Cmd+S would break Save everywhere.
             start.keyEquivalent = "s"
             menu.addItem(start)
         }

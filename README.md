@@ -21,7 +21,7 @@ Pomo runs on Apple Silicon Macs with macOS 14 or newer. It is signed ad hoc, not
 
 ## Shortcut and hook
 
-With the menu open, `⌘S` starts a session.
+With the menu open, `⌘S` starts a session, or stops the running one.
 
 If `~/.config/pomo/hook` exists and is executable, Pomo runs it with `work`, `rest` or `stop` whenever the phase changes, and once at launch. Use it to block distracting sites during focus, switch Focus modes, or log sessions. Pomo does not wait for it.
 
